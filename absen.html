@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Daftar Absen - Absen Digital</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body{background:#f4f6f8;color:#041025;font-family:Arial,Helvetica,sans-serif}
+        .wrap{max-width:1100px;margin:28px auto;padding:12px}
+        table{width:100%;border-collapse:collapse;background:#fff;border-radius:8px;overflow:hidden}
+        th,td{padding:12px;border-bottom:1px solid #eee;text-align:left}
+        th{background:#f7fafc}
+        .actions{display:flex;gap:8px}
+        .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+        .filter{display:flex;gap:8px;align-items:center}
+        button{padding:8px 10px;border-radius:8px;border:0;background:#3498db;color:#fff;cursor:pointer}
+        small{color:#666}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="top">
+            <h2>Daftar Absen</h2>
+            <div>
+                <a href="absen_link.html" style="margin-right:8px">Link Form Absen</a>
+                <button id="btnExport">Export CSV</button>
+            </div>
+        </div>
+
+        <div class="filter">
+            <label>Session: <input id="sessionIn" placeholder="(kosong = default)"></label>
+            <button id="btnLoad">Muat</button>
+            <select id="filterKeterangan">
+                <option value="">Semua</option>
+                <option value="Sakit">Sakit</option>
+                <option value="Izin">Izin</option>
+                <option value="Alpa">Alpa</option>
+            </select>
+        </div>
+
+        <table id="tbl">
+            <thead>
+                <tr><th>No</th><th>Waktu</th><th>Nama</th><th>Kelas</th><th>Jurusan</th><th>Alamat</th><th>Keterangan</th><th>Alasan</th><th>Aksi</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <script>
+        function getParam(name){ return new URLSearchParams(location.search).get(name); }
+        const defaultSession = getParam('session') || 'default';
+        document.getElementById('sessionIn').value = defaultSession === 'default' ? '' : defaultSession;
+
+        function readData(){
+            return JSON.parse(localStorage.getItem('absenData')) || [];
+        }
+
+        function formatDate(iso){
+            const d = new Date(iso);
+            if(isNaN(d)) return iso;
+            return d.toLocaleString();
+        }
+
+        function load(){
+            const tbody = document.querySelector('#tbl tbody');
+            tbody.innerHTML = '';
+            const session = (document.getElementById('sessionIn').value || 'default');
+            const filterK = document.getElementById('filterKeterangan').value;
+            let data = readData().filter(e => (e.session || 'default') === session);
+            if(filterK) data = data.filter(e => e.keterangan === filterK);
+            if(data.length === 0) { tbody.innerHTML = '<tr><td colspan="9">Belum ada absen untuk session ini.</td></tr>'; return; }
+            data.sort((a,b)=> b.id - a.id);
+            data.forEach((e,i)=>{
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${i+1}</td>
+                    <td>${formatDate(e.timestamp)}</td>
+                    <td>${e.nama}</td>
+                    <td>${e.kelas}</td>
+                    <td>${e.jurusan}</td>
+                    <td>${e.alamat || ''}</td>
+                    <td>${e.keterangan}</td>
+                    <td>${e.alasan || ''}</td>
+                    <td class="actions"><button onclick="hapus(${e.id})" style="background:#e74c3c">Hapus</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function hapus(id){
+            if(!confirm('Hapus entri ini?')) return;
+            let data = readData();
+            data = data.filter(x => x.id !== id);
+            localStorage.setItem('absenData', JSON.stringify(data));
+            load();
+        }
+
+        document.getElementById('btnLoad').addEventListener('click', ()=>{
+            const s = document.getElementById('sessionIn').value || 'default';
+            // update URL
+            const params = new URLSearchParams(location.search);
+            if(s === 'default') params.delete('session'); else params.set('session', s);
+            history.replaceState(null,'', location.pathname + '?' + params.toString());
+            load();
+        });
+
+        document.getElementById('filterKeterangan').addEventListener('change', load);
+
+        document.getElementById('btnExport').addEventListener('click', ()=>{
+            const session = (document.getElementById('sessionIn').value || 'default');
+            const data = readData().filter(e => (e.session||'default') === session);
+            if(data.length === 0){ alert('Tidak ada data untuk diexport.'); return; }
+            const header = ['No','Waktu','Nama','Kelas','Jurusan','Alamat','Keterangan','Alasan'];
+            const rows = data.map((e,i)=>[i+1, e.timestamp, e.nama, e.kelas, e.jurusan, e.alamat || '', e.keterangan, e.alasan || '']);
+            const csv = [header, ...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+            const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = `absen_${session}_${new Date().toISOString()}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        });
+
+        // Listen for storage changes in other tabs to update list in near-real-time
+        window.addEventListener('storage', function(e){ if(e.key === 'absenData') load(); });
+
+        // initial load
+        document.addEventListener('DOMContentLoaded', load);
+    </script>
+</body>
+</html>

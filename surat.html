@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Surat Peringatan</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .card{max-width:720px;margin:30px auto;background:#fff;padding:18px;border-radius:10px;color:#041025}
+        label{display:block;margin-top:12px}
+        input, textarea, select{width:100%;padding:8px;margin-top:6px;border-radius:6px;border:1px solid #ddd}
+        .row{display:flex;gap:12px}
+        .row > *{flex:1}
+        .actions{margin-top:12px}
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2 id="judulSurat">Surat</h2>
+        <div id="isiSuratArea"></div>
+
+        <form id="formSurat">
+            <label for="pemberi">Nama Pemberi Surat</label>
+            <input id="pemberi" placeholder="Nama guru atau petugas" required>
+
+            <label for="keterangan">Keterangan / Catatan</label>
+            <textarea id="keterangan" rows="4" placeholder="Alasan peringatan..."></textarea>
+
+            <div class="actions">
+                <button type="button" id="btnWhatsapp">Kirim via WhatsApp</button>
+                <button type="button" id="btnKembali">Kembali</button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        function getParam(name){ return new URLSearchParams(location.search).get(name); }
+        const id = Number(getParam('id'));
+        const tipe = getParam('tipe') || 'SP1';
+        const judulEl = document.getElementById('judulSurat');
+        const isiEl = document.getElementById('isiSuratArea');
+        if(!id){ alert('ID siswa tidak ditemukan'); location.href='data_siswa.html'; }
+
+        function load(){
+            const data = JSON.parse(localStorage.getItem('dataSiswa')) || [];
+            const s = data.find(x => x.id === id);
+            if(!s){ alert('Data siswa tidak ditemukan'); location.href='data_siswa.html'; return; }
+            judulEl.textContent = `Surat ${tipe} - ${s.nama}`;
+            isiEl.innerHTML = `
+                <p><strong>Nama:</strong> ${s.nama || ''}</p>
+                <p><strong>NIS:</strong> ${s.nis || ''} &nbsp; <strong>NISN:</strong> ${s.nisn || ''}</p>
+                <p><strong>Kelas / Jurusan:</strong> ${s.kelas || ''} / ${s.jurusan || ''}</p>
+                <p><strong>Alamat:</strong> ${s.alamat || ''}</p>
+            `;
+        }
+
+        document.getElementById('btnWhatsapp').addEventListener('click', function(){
+            const pemberi = document.getElementById('pemberi').value.trim();
+            const keterangan = document.getElementById('keterangan').value.trim();
+            if(!pemberi){ alert('Isi nama pemberi surat.'); return; }
+            // ask for nomor orangtua via prompt (simple flow)
+            const no = prompt('Masukkan nomor HP orang tua (contoh: 6281234... tanpa + atau 0 diawali dengan 62)');
+            if(!no) return;
+            // read siswa data again
+            const data = JSON.parse(localStorage.getItem('dataSiswa')) || [];
+            const s = data.find(x => x.id === id);
+            if(!s){ alert('Data siswa tidak ditemukan'); return; }
+
+            // build message
+            const pesan = `Surat ${tipe}%0A%0ANama: ${encodeURIComponent(s.nama)}%0ANIS: ${encodeURIComponent(s.nis)}%0ANISN: ${encodeURIComponent(s.nisn || '')}%0AKelas/Jurusan: ${encodeURIComponent(s.kelas + ' / ' + s.jurusan)}%0AAlamat: ${encodeURIComponent(s.alamat || '')}%0A%0AKeterangan: ${encodeURIComponent(keterangan)}%0A%0ANama Pemberi Surat: ${encodeURIComponent(pemberi)}%0A%0ATerima kasih.`;
+
+            // Use wa.me click-to-chat. This will open WhatsApp (mobile) or WhatsApp Web where user must press send.
+            const url = `https://wa.me/${no}?text=${pesan}`;
+            window.open(url, '_blank');
+        });
+
+        document.getElementById('btnKembali').addEventListener('click', ()=> location.href='data_siswa.html');
+        document.addEventListener('DOMContentLoaded', load);
+    </script>
+</body>
+</html>

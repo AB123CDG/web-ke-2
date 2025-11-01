@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Form Absen - Absen Digital</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body{background:#f4f6f8;color:#041025;font-family:Arial,Helvetica,sans-serif}
+        .card{max-width:680px;margin:36px auto;background:#fff;padding:20px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+        label{display:block;margin-top:10px}
+        input,select,textarea{width:100%;padding:8px;margin-top:6px;border:1px solid #ddd;border-radius:6px}
+        button{margin-top:14px;padding:10px 14px;border-radius:8px;border:0;background:#3498db;color:#fff;cursor:pointer}
+        .note{font-size:13px;color:#666;margin-top:8px}
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Form Absen (Tidak Hadir)</h2>
+        <p class="note">Buka link ini untuk melapor ketidakhadiran. Link ini mendukung query param <code>?session=nama_sesi</code> untuk memisahkan daftar absen.</p>
+
+        <form id="formAbsen">
+            <label for="nama">Nama Lengkap</label>
+            <input id="nama" required>
+
+            <div style="display:flex;gap:12px">
+                <div style="flex:1">
+                    <label for="kelas">Kelas</label>
+                    <input id="kelas" required>
+                </div>
+                <div style="flex:1">
+                    <label for="jurusan">Jurusan</label>
+                    <input id="jurusan" required>
+                </div>
+            </div>
+
+            <label for="alamat">Alamat</label>
+            <input id="alamat">
+
+            <label for="keterangan">Keterangan</label>
+            <select id="keterangan" required>
+                <option value="Sakit">Sakit</option>
+                <option value="Izin">Izin</option>
+                <option value="Alpa">Alpa</option>
+            </select>
+
+            <label for="alasan">Alasan / Catatan</label>
+            <textarea id="alasan" rows="4" placeholder="Tuliskan alasan / keterangan tambahan (contoh: sakit demam, perizinan orang tua, dsb)"></textarea>
+
+            <button type="submit">Kirim Absen</button>
+            <button type="button" id="btnCancel" style="background:#e74c3c;margin-left:8px">Batal</button>
+        </form>
+
+        <p class="note">Setelah dikirim, entri akan tersimpan di sistem absen dan dapat dilihat di <a href="absen.html">Halaman Daftar Absen</a>. Untuk memisah daftar per sesi/guru/kelas, tambahkan <code>?session=nama_sesi</code> ke link.</p>
+    </div>
+
+    <script>
+        function getParam(name){ return new URLSearchParams(location.search).get(name); }
+        const session = getParam('session') || 'default';
+
+        function formatNow(){
+            return new Date().toISOString();
+        }
+
+        document.getElementById('formAbsen').addEventListener('submit', function(e){
+            e.preventDefault();
+            const nama = document.getElementById('nama').value.trim();
+            const kelas = document.getElementById('kelas').value.trim();
+            const jurusan = document.getElementById('jurusan').value.trim();
+            const alamat = document.getElementById('alamat').value.trim();
+            const keterangan = document.getElementById('keterangan').value;
+            const alasan = document.getElementById('alasan').value.trim();
+            if(!nama || !kelas || !jurusan) { alert('Silakan isi Nama, Kelas, dan Jurusan.'); return; }
+
+            const entri = {
+                id: Date.now(),
+                session,
+                nama,
+                kelas,
+                jurusan,
+                alamat,
+                keterangan,
+                alasan,
+                timestamp: formatNow()
+            };
+
+            const key = 'absenData';
+            const data = JSON.parse(localStorage.getItem(key)) || [];
+            data.push(entri);
+            localStorage.setItem(key, JSON.stringify(data));
+
+            alert('Absen berhasil dikirim. Terima kasih.');
+            // redirect ke daftar absen untuk melihat
+            location.href = 'absen.html?session=' + encodeURIComponent(session);
+        });
+
+        document.getElementById('btnCancel').addEventListener('click', ()=> location.href='absen.html');
+    </script>
+</body>
+</html>

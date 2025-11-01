@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Data Siswa - SMK Pelita</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .wrap-list{max-width:1000px;margin:36px auto;padding:20px}
+        table{width:100%;border-collapse:collapse;background:#fff;color:#041025;border-radius:8px;overflow:hidden}
+        th,td{padding:12px;border-bottom:1px solid #eee;text-align:left}
+        th{background:#f7fafc}
+        .actions button{margin-right:6px}
+        a.add-btn{display:inline-block;margin-bottom:12px;padding:8px 14px;border-radius:8px;background:#3498db;color:#fff;text-decoration:none}
+    </style>
+</head>
+<body>
+    <div class="wrap-list">
+        <h2>Data Siswa SMK Pelita</h2>
+        <a class="add-btn" href="tambah_data.html">+ Tambah Data</a>
+         <a class="add-btn" href="dashboard.html">keluar/log out</a>
+        <table id="tblSiswa">
+            <thead>
+                <tr><th>No</th><th>Nama</th><th>NIS</th><th>NISN</th><th>Kelas</th><th>Jurusan</th><th>Alamat</th><th>Aksi</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+    <script>
+        function loadSiswa(){
+            const tbody = document.querySelector('#tblSiswa tbody');
+            tbody.innerHTML = '';
+            const data = JSON.parse(localStorage.getItem('dataSiswa')) || [];
+            if(data.length === 0){
+                tbody.innerHTML = '<tr><td colspan="8">Belum ada data siswa.</td></tr>';
+                return;
+            }
+            data.forEach((s, i) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${i+1}</td>
+                    <td>${s.nama || ''}</td>
+                    <td>${s.nis || ''}</td>
+                    <td>${s.nisn || ''}</td>
+                    <td>${s.kelas || ''}</td>
+                    <td>${s.jurusan || ''}</td>
+                    <td>${s.alamat || ''}</td>
+                    <td class="actions">
+                        <button onclick="editSiswa(${s.id})">Edit</button>
+                        <button onclick="hapusSiswa(${s.id})" style="background:#e74c3c;color:#fff">Hapus</button>
+                        <button onclick="buatSurat(${s.id},'SP1')">SP1</button>
+                        <button onclick="buatSurat(${s.id},'SP2')">SP2</button>
+                        <button onclick="buatSurat(${s.id},'DO')">DO</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function editSiswa(id){
+            location.href = 'edit_siswa.html?id=' + id;
+        }
+        function hapusSiswa(id){
+            if(!confirm('Yakin ingin menghapus data siswa ini?')) return;
+            let data = JSON.parse(localStorage.getItem('dataSiswa')) || [];
+            data = data.filter(s => s.id !== id);
+            localStorage.setItem('dataSiswa', JSON.stringify(data));
+            loadSiswa();
+        }
+        function buatSurat(id, tipe){
+            // buka halaman surat dengan query param id dan tipe
+            location.href = `surat.html?id=${id}&tipe=${encodeURIComponent(tipe)}`;
+        }
+
+        document.addEventListener('DOMContentLoaded', loadSiswa);
+    </script>
+</body>
+</html>

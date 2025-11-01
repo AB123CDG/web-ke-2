@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Siswa SMK Pelita</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container mt-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Data Siswa SMK Pelita Bandung</h2>
+            <a href="tambah_data.html" class="btn btn-primary">Tambah Data Siswa</a>
+             <a href="data_siswa.html" class="btn btn-primary">kembali</a>
+             <a href="data_siswa1.html" class="btn btn-primary">berikutnya</a>
+             
+        </div>
+
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th>Nama</th>
+                    <th>NIS</th>
+                    <th>Kelas</th>
+                    <th>Jurusan</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="tabelSiswa">
+                <!-- Data will be populated by JavaScript -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Modal Surat Peringatan -->
+    <div class="modal fade" id="modalSuratPeringatan" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Buat Surat Peringatan</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="formSuratPeringatan">
+                        <input type="hidden" id="siswaId">
+                        <div class="mb-3">
+                            <label class="form-label">Jenis Surat Peringatan</label>
+                            <select class="form-control" id="jenisSP" required>
+                                <option value="SP1">SP 1</option>
+                                <option value="SP2">SP 2</option>
+                                <option value="DO">Drop Out (DO)</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Nama Pemberi Surat</label>
+                            <input type="text" class="form-control" id="namaPemberi" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Nomor WhatsApp Orang Tua</label>
+                            <input type="text" class="form-control" id="noWA" required 
+                                   placeholder="Format: 08xxxxxxxxxx">
+                        </div>
+                        <button type="submit" class="btn btn-primary">Kirim Surat</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Load and display data
+        function tampilkanData() {
+            const dataSiswa = JSON.parse(localStorage.getItem('dataSiswa')) || [];
+            const tbody = document.getElementById('tabelSiswa');
+            tbody.innerHTML = '';
+
+            dataSiswa.forEach((siswa, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${siswa.nama}</td>
+                    <td>${siswa.nis}</td>
+                    <td>${siswa.kelas}</td>
+                    <td>${siswa.jurusan}</td>
+                    <td>
+                        <button class="btn btn-warning btn-sm" onclick="editSiswa(${index})">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="hapusSiswa(${index})">Hapus</button>
+                        <button class="btn btn-info btn-sm" onclick="buatSuratPeringatan(${index})">Surat Peringatan</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Delete student
+        function hapusSiswa(index) {
+            if (confirm('Apakah Anda yakin ingin menghapus data siswa ini?')) {
+                let dataSiswa = JSON.parse(localStorage.getItem('dataSiswa')) || [];
+                dataSiswa.splice(index, 1);
+                localStorage.setItem('dataSiswa', JSON.stringify(dataSiswa));
+                tampilkanData();
+            }
+        }
+
+        // Edit student
+        function editSiswa(index) {
+            const dataSiswa = JSON.parse(localStorage.getItem('dataSiswa')) || [];
+            localStorage.setItem('editIndex', index);
+            localStorage.setItem('editSiswa', JSON.stringify(dataSiswa[index]));
+            window.location.href = 'edit_siswa.html';
+        }
+
+        // Show warning letter modal
+        function buatSuratPeringatan(index) {
+            const dataSiswa = JSON.parse(localStorage.getItem('dataSiswa')) || [];
+            const siswa = dataSiswa[index];
+            document.getElementById('siswaId').value = index;
+            const modal = new bootstrap.Modal(document.getElementById('modalSuratPeringatan'));
+            modal.show();
+        }
+
+        // Handle warning letter form
+        document.getElementById('formSuratPeringatan').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const index = document.getElementById('siswaId').value;
+            const dataSiswa = JSON.parse(localStorage.getItem('dataSiswa')) || [];
+            const siswa = dataSiswa[index];
+            
+            const jenisSP = document.getElementById('jenisSP').value;
+            const namaPemberi = document.getElementById('namaPemberi').value;
+            const noWA = document.getElementById('noWA').value;
+
+            // Format pesan WhatsApp
+            const pesan = `*SURAT PERINGATAN ${jenisSP}*\n\n` +
+                `Kepada Yth.\nOrang Tua/Wali Murid\n\n` +
+                `Nama: ${siswa.nama}\n` +
+                `NIS: ${siswa.nis}\n` +
+                `Kelas: ${siswa.kelas}\n` +
+                `Jurusan: ${siswa.jurusan}\n\n` +
+                `Dengan ini kami sampaikan bahwa putra/putri Bapak/Ibu telah mendapatkan ${jenisSP}.\n\n` +
+                `Hormat kami,\n${namaPemberi}\nSMK Pelita Bandung`;
+
+            // Format nomor telepon dan encode pesan
+            const phone = noWA.replace(/\D/g, '');
+            const whatsappUrl = `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(pesan)}`;
+            
+            // Buka WhatsApp di tab baru
+            window.open(whatsappUrl, '_blank');
+            
+            // Tutup modal
+            bootstrap.Modal.getInstance(document.getElementById('modalSuratPeringatan')).hide();
+        });
+
+        // Load data when page loads
+        window.onload = tampilkanData;
+    </script>
+
+</body>
+</html>

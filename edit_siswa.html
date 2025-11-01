@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Edit Data Siswa</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .form-container{max-width:520px;margin:40px auto;background:#fff;padding:20px;border-radius:10px;color:#041025}
+        label{display:block;margin-top:12px}
+        input{width:100%;padding:8px;margin-top:6px;border-radius:6px;border:1px solid #ddd}
+        button{margin-top:14px;padding:10px 14px;border-radius:8px}
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <h2>Edit Data Siswa</h2>
+        <form id="formEdit">
+            <label>Nama</label>
+            <input id="nama" required>
+            <label>NIS</label>
+            <input id="nis" pattern="\d+" required>
+            <label>NISN</label>
+            <input id="nisn">
+            <label>Kelas</label>
+            <input id="kelas" required>
+            <label>Jurusan</label>
+            <input id="jurusan" required>
+            <label>Alamat</label>
+            <input id="alamat">
+            <button type="submit">Simpan Perubahan</button>
+            <button type="button" id="batal">Batal</button>
+        </form>
+    </div>
+    <script>
+        function getParam(name){
+            const p = new URLSearchParams(location.search);
+            return p.get(name);
+        }
+        const id = Number(getParam('id'));
+        if(!id){
+            alert('ID siswa tidak ditemukan');
+            location.href = 'data_siswa.html';
+        }
+        function loadData(){
+            const data = JSON.parse(localStorage.getItem('dataSiswa')) || [];
+            const s = data.find(x => x.id === id);
+            if(!s){ alert('Data siswa tidak ditemukan'); location.href='data_siswa.html'; return; }
+            document.getElementById('nama').value = s.nama || '';
+            document.getElementById('nis').value = s.nis || '';
+            document.getElementById('nisn').value = s.nisn || '';
+            document.getElementById('kelas').value = s.kelas || '';
+            document.getElementById('jurusan').value = s.jurusan || '';
+            document.getElementById('alamat').value = s.alamat || '';
+        }
+        document.getElementById('formEdit').addEventListener('submit', function(e){
+            e.preventDefault();
+            let data = JSON.parse(localStorage.getItem('dataSiswa')) || [];
+            const idx = data.findIndex(x => x.id === id);
+            if(idx === -1){ alert('Data tidak ditemukan'); return; }
+            data[idx] = {
+                ...data[idx],
+                nama: document.getElementById('nama').value.trim(),
+                nis: document.getElementById('nis').value.trim(),
+                nisn: document.getElementById('nisn').value.trim(),
+                kelas: document.getElementById('kelas').value.trim(),
+                jurusan: document.getElementById('jurusan').value.trim(),
+                alamat: document.getElementById('alamat').value.trim()
+            };
+            localStorage.setItem('dataSiswa', JSON.stringify(data));
+            alert('Perubahan tersimpan.');
+            location.href = 'data_siswa.html';
+        });
+        document.getElementById('batal').addEventListener('click', ()=> location.href='data_siswa.html');
+        document.addEventListener('DOMContentLoaded', loadData);
+    </script>
+</body>
+</html>
